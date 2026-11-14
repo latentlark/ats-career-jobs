@@ -174,3 +174,7 @@ async def main() -> None:
         failed = [s for s in summary if s['error']]
         if failed:
             Actor.log.info(f'{len(failed)} input(s) without results: ' + ', '.join(s["input"] for s in failed)[:1000])
+        status = f'Saved {pushed} jobs from {len(companies)} companies.'
+        if failed:
+            status += f' {len(failed)} input(s) had no job board or no results (see SUMMARY): ' + ', '.join(s["input"] for s in failed)[:300]
+        await Actor.set_status_message(status, is_terminal=True)
