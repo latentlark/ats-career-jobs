@@ -1,0 +1,129 @@
+{
+  "title": "Career Page Jobs API input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "companies": {
+      "title": "Companies (websites, job board URLs or ats:slug)",
+      "type": "array",
+      "description": "One per line. Accepts a company website (e.g. ottonova.de), a career page URL, an ATS job board URL (e.g. https://jobs.lever.co/spotify), or an explicit board as ats:slug (personio:ottonova, recruitee:bunq, greenhouse:gitlab, lever:spotify, ashby:linear, workable:huggingface, smartrecruiters:BoschGroup, workday:nvidia.wd5/NVIDIAExternalCareerSite). Workday career-site URLs (myworkdayjobs.com, myworkdaysite.com) are detected automatically.",
+      "editor": "stringList",
+      "prefill": [
+        "personio:ottonova",
+        "https://jobs.lever.co/spotify",
+        "huggingface.co"
+      ]
+    },
+    "keywords": {
+      "title": "Keywords (any)",
+      "type": "array",
+      "description": "Keep jobs whose title contains at least one of these words (case-insensitive). Leave empty for all jobs.",
+      "editor": "stringList",
+      "sectionCaption": "Filters"
+    },
+    "searchInDescription": {
+      "title": "Search keywords in description too",
+      "type": "boolean",
+      "description": "Also match keywords against the job description (requires 'Include description').",
+      "default": false
+    },
+    "excludeKeywords": {
+      "title": "Exclude keywords",
+      "type": "array",
+      "description": "Drop jobs whose title contains any of these words, e.g. Werkstudent, Intern.",
+      "editor": "stringList"
+    },
+    "locations": {
+      "title": "Locations (any)",
+      "type": "array",
+      "description": "Keep jobs whose location or country contains one of these strings, e.g. Berlin, München, Germany, DE.",
+      "editor": "stringList"
+    },
+    "includeRemoteForLocations": {
+      "title": "Also keep remote jobs when filtering by location",
+      "type": "boolean",
+      "default": false,
+      "description": "When a location filter is set, also keep fully remote jobs."
+    },
+    "remoteOnly": {
+      "title": "Remote jobs only",
+      "type": "boolean",
+      "default": false,
+      "description": "Keep only jobs marked as remote."
+    },
+    "postedWithinDays": {
+      "title": "Posted within (days)",
+      "type": "integer",
+      "description": "Only jobs posted in the last N days. 0 = no limit. (Jobs without a posting date are kept.)",
+      "minimum": 0,
+      "default": 0
+    },
+    "onlyNewSinceLastRunKey": {
+      "title": "Only new jobs since last run (monitor key)",
+      "type": "string",
+      "description": "Set any name (e.g. 'my-watchlist') to output only jobs not seen in previous runs with the same key. Ideal for scheduled daily alerts. Leave empty to always get all jobs.",
+      "editor": "textfield",
+      "sectionCaption": "Monitoring & output",
+      "isSecret": true
+    },
+    "includeDescription": {
+      "title": "Include description",
+      "type": "boolean",
+      "description": "Include the full job description. Turn off for faster, smaller results.",
+      "default": true
+    },
+    "descriptionFormat": {
+      "title": "Description format",
+      "type": "string",
+      "enum": [
+        "text",
+        "html"
+      ],
+      "enumTitles": [
+        "Plain text (LLM/RAG friendly)",
+        "HTML"
+      ],
+      "default": "text",
+      "description": "Plain text is best for LLMs, spreadsheets and RAG; HTML keeps the original formatting."
+    },
+    "personioLanguage": {
+      "title": "Personio language",
+      "type": "string",
+      "description": "Optional language for Personio feeds, e.g. 'en' or 'de'. Default: the company's default language.",
+      "editor": "textfield"
+    },
+    "guessFromDomain": {
+      "title": "Guess ATS board from domain if not linked",
+      "type": "boolean",
+      "description": "If a website does not link to its ATS, try boards named after the domain (e.g. ottonova.de -> personio:ottonova). Guessed boards are marked with detectedVia = 'slug-guess'.",
+      "default": true
+    },
+    "maxJobsPerCompany": {
+      "title": "Max jobs per company",
+      "type": "integer",
+      "description": "Limit jobs per company, e.g. 50 to sample many companies cheaply. 0 = all jobs.",
+      "minimum": 0,
+      "default": 0,
+      "sectionCaption": "Limits"
+    },
+    "maxResults": {
+      "title": "Max results in total",
+      "type": "integer",
+      "description": "Stop after this many jobs in total. Handy to cap cost on a first try (each job costs $0.0015). 0 = no limit.",
+      "minimum": 0,
+      "default": 0,
+      "prefill": 50
+    },
+    "maxConcurrency": {
+      "title": "Companies in parallel",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 5,
+      "description": "How many companies are processed at the same time."
+    }
+  },
+  "required": [
+    "companies"
+  ]
+}

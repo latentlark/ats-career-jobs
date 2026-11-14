@@ -1,0 +1,19 @@
+{
+  "actorSpecification": 1,
+  "name": "ats-career-jobs",
+  "title": "Career Page Jobs API (Workday, Personio, Greenhouse +5)",
+  "description": "Get all open jobs from company career pages as clean JSON. Paste websites or job board URLs; Workday, Personio, Recruitee, Greenhouse, Lever, Ashby, Workable and SmartRecruiters are auto-detected. Filter by keyword, location, remote, date, or get only new jobs.",
+  "version": "0.2",
+  "buildTag": "latest",
+  "meta": {
+    "templateId": "python-empty"
+  },
+  "input": "./input_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "dockerfile": "../Dockerfile",
+  "readme": "../README.md",
+  "defaultMemoryMbytes": 256,
+  "output": "./output_schema.json"
+}

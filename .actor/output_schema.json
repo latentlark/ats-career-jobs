@@ -1,0 +1,13 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "Career page jobs output",
+  "description": "Open job postings found on the given company career pages, one dataset item per job.",
+  "properties": {
+    "overview": {
+      "type": "string",
+      "title": "Jobs",
+      "description": "All job postings found in this run (company, title, location, department, posting date, URLs, salary if published, description).",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "type": "object",
+    "properties": {
+      "company": {"type": "string"},
+      "title": {"type": "string"},
+      "ats": {"type": "string"},
+      "boardSlug": {"type": "string"},
+      "jobId": {"type": "string"},
+      "department": {"type": ["string", "null"]},
+      "team": {"type": ["string", "null"]},
+      "location": {"type": ["string", "null"]},
+      "locations": {"type": "array"},
+      "country": {"type": ["string", "null"]},
+      "workplaceType": {"type": "string", "enum": ["remote", "hybrid", "onsite", "unknown"]},
+      "employmentType": {"type": ["string", "null"]},
+      "seniority": {"type": ["string", "null"]},
+      "postedAt": {"type": ["string", "null"]},
+      "url": {"type": ["string", "null"]},
+      "applyUrl": {"type": ["string", "null"]},
+      "salary": {"type": ["object", "null"]},
+      "description": {"type": ["string", "null"]},
+      "extra": {"type": "object"},
+      "sourceInput": {"type": "string"},
+      "detectedVia": {"type": "string"},
+      "scrapedAt": {"type": "string"}
+    },
+    "required": ["company", "title", "ats", "jobId"]
+  },
+  "views": {
+    "overview": {
+      "title": "Jobs",
+      "transformation": {
+        "fields": ["company", "title", "location", "workplaceType", "employmentType", "department", "postedAt", "ats", "url"]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "company": {"label": "Company", "format": "text"},
+          "title": {"label": "Job title", "format": "text"},
+          "location": {"label": "Location", "format": "text"},
+          "workplaceType": {"label": "Workplace", "format": "text"},
+          "employmentType": {"label": "Type", "format": "text"},
+          "department": {"label": "Department", "format": "text"},
+          "postedAt": {"label": "Posted", "format": "date"},
+          "ats": {"label": "ATS", "format": "text"},
+          "url": {"label": "Link", "format": "link"}
+        }
+      }
+    }
+  }
+}
