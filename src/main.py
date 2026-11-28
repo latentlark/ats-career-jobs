@@ -10,6 +10,7 @@ import httpx
 from apify import Actor
 
 from . import failsafe
+from .country import fill_country
 from .ats import ATS_NAMES, PROBE_NAMES, AtsClient, detect_in_text
 
 UA = 'Mozilla/5.0 (compatible; ats-career-jobs/1.0; +https://apify.com)'
@@ -159,6 +160,7 @@ async def main() -> None:
                                     continue
                                 item = {**item, 'sourceInput': entry, 'detectedVia': via,
                                         'scrapedAt': datetime.now(timezone.utc).isoformat()}
+                                fill_country(item)
                                 batch.append(item)
                             async with lock:
                                 if max_total:
