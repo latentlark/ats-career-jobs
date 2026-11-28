@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 import httpx
 from apify import Actor
 
+from . import failsafe
 from .ats import ATS_NAMES, PROBE_NAMES, AtsClient, detect_in_text
 
 UA = 'Mozilla/5.0 (compatible; ats-career-jobs/1.0; +https://apify.com)'
@@ -97,12 +98,21 @@ def matches(item: dict[str, Any], inp: dict[str, Any], cutoff: datetime | None) 
     return True
 
 
+def status_row(error: str) -> dict[str, Any]:
+    """Explanatory row that satisfies the dataset schema (company/title/ats/jobId are required)."""
+    return {'company': '(run status)', 'title': f'Run stopped early: {error}'[:300], 'ats': 'none', 'jobId': 'status',
+            'rowType': 'status', 'url': None, 'scrapedAt': datetime.now(timezone.utc).isoformat()}
+
+
 async def main() -> None:
-    async with Actor:
+    async with Actor, failsafe.guard(status_row):
         inp: dict[str, Any] = await Actor.get_input() or {}
         companies = [c for c in (inp.get('companies') or []) if isinstance(c, str) and c.strip()]
         if not companies:
-            raise ValueError('Input "companies" is empty. Add career page URLs, websites or e.g. "personio:ottonova".')
+            note = 'Input "companies" is empty. Add career page URLs, websites or e.g. "personio:ottonova".'
+            await Actor.push_data(status_row(note))
+            await Actor.set_status_message(f'Nothing scraped: {note}', is_terminal=True)
+            return
         days = inp.get('postedWithinDays') or 0
         cutoff = datetime.now(timezone.utc) - timedelta(days=days) if days else None
         max_total = inp.get('maxResults') or 0

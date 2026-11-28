@@ -6,13 +6,13 @@ One actor covers the enterprise ATS **Workday** (used by most Fortune 500 compan
 
 ![Career Page Jobs API results: one table of jobs from Workday, Personio, Greenhouse, Lever, Ashby, Recruitee, Workable and SmartRecruiters](https://api.apify.com/v2/key-value-stores/Tv899H9p8Kim9T8M2/records/career-jobs-results-table.png?signature=1l2EtzNmp3VIkEkfQT9KK)
 
-*Real output from our test runs: 8 different ATS, one schema.* Want it in a spreadsheet? Send every run to Google Sheets with [Google Sheets Export & Import (No OAuth)](https://apify.com/latentlark/sheets-export) — see [Export jobs to Google Sheets](#export-jobs-to-google-sheets).
+*Real output from our test runs: 8 different ATS, one schema.* Want it in a spreadsheet? Send every run to Google Sheets with [Google Sheets Export & Import (No OAuth)](https://apify.com/latentlark/sheets-export). See [Export jobs to Google Sheets](#export-jobs-to-google-sheets).
 
 ## Quick start (first run in about 30 seconds)
-1. Click **Try for free** (or **Start** in Console). The form is prefilled with 3 companies: `personio:ottonova`, Spotify's Lever board and `huggingface.co`.
-2. Click **Start**. You get about 100 jobs in the **Output** tab, which costs roughly $0.16.
-3. Replace the companies with your own list. Company websites work (`celonis.com`), so you don't need to know which ATS they use.
-4. Optional: add `keywords` / `locations`, set **Only new jobs since last run** to a name like `my-watchlist`, then **Save as task** and add a daily **Schedule**.
+1. Click **Try for free** (or **Start** in Console). The form is prefilled with 4 companies: the website `celonis.com` (the Actor finds its board), Spotify's Lever board, `personio:ottonova` and `greenhouse:gitlab`. It keeps jobs whose title contains `engineer` or `data`, and stops at **30 jobs** (`maxResults`).
+2. Click **Start**. In about 10-30 seconds you get **30 jobs** in the **Output** tab, for about **$0.045** (30 × $0.0015, no start fee).
+3. Replace the companies with your own list. Company websites work (`celonis.com`), so you don't need to know which ATS they use. Clear **Keywords** to get every open job, and raise or clear **Max results in total**.
+4. Optional: add `locations`, set **Only new jobs since last run** to a name like `my-watchlist`, then **Save as task** and add a daily **Schedule**.
 
 Tip: big Workday employers (NVIDIA, Adobe) have thousands of jobs. Set **Max results in total** (`maxResults`) on your first try to keep the cost predictable.
 
@@ -145,6 +145,7 @@ It uses plain HTTP API calls with no browser or proxies. In tests on Apify, 20 c
 **Can I get only new jobs every day?** Yes. Set `onlyNewSinceLastRunKey` (for example `my-watchlist`) and schedule the actor. Seen job IDs are stored in a named key-value store in your account.
 **How do I add a Workday company?** Paste any URL from its Workday career site, e.g. a job link like `https://mastercard.wd1.myworkdayjobs.com/CorporateCareers/job/...`, or use `workday:mastercard.wd1/CorporateCareers`. The company website also works if it links to Workday.
 **Workday shows max 2,000 jobs per search. Do I get them all?** Yes. Above 2,000 the actor splits the search by Workday's own filters (job category, location) and merges the results without duplicates. In tests, NVIDIA's 2,743 jobs were all returned.
+**The run ended with a "(run status)" row instead of jobs.** The input was empty or the run hit an unexpected error. The row's `title` says what happened; fix the input or retry.
 **Why did a company return 0 jobs?** Open the `SUMMARY` record in the run's key-value store. It shows which board was detected (or that none was found) for each input. Try the ATS board URL or `ats:slug` directly, or check that the company uses one of the 8 supported ATS.
 **Which country is covered?** All of them. DACH/EU coverage is strong because of Personio and Recruitee.
 
