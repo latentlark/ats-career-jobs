@@ -9,9 +9,10 @@
       "description": "One per line. Accepts a company website (e.g. ottonova.de), a career page URL, an ATS job board URL (e.g. https://jobs.lever.co/spotify), or an explicit board as ats:slug (personio:ottonova, recruitee:bunq, greenhouse:gitlab, lever:spotify, ashby:linear, workable:huggingface, smartrecruiters:BoschGroup, workday:nvidia.wd5/NVIDIAExternalCareerSite). Workday career-site URLs (myworkdayjobs.com, myworkdaysite.com) are detected automatically.",
       "editor": "stringList",
       "prefill": [
-        "personio:ottonova",
+        "celonis.com",
         "https://jobs.lever.co/spotify",
-        "huggingface.co"
+        "personio:ottonova",
+        "greenhouse:gitlab"
       ]
     },
     "keywords": {
@@ -19,7 +20,11 @@
       "type": "array",
       "description": "Keep jobs whose title contains at least one of these words (case-insensitive). Leave empty for all jobs.",
       "editor": "stringList",
-      "sectionCaption": "Filters"
+      "sectionCaption": "Filters",
+      "prefill": [
+        "engineer",
+        "data"
+      ]
     },
     "searchInDescription": {
       "title": "Search keywords in description too",
@@ -112,7 +117,7 @@
       "description": "Stop after this many jobs in total. Handy to cap cost on a first try (each job costs $0.0015). 0 = no limit.",
       "minimum": 0,
       "default": 0,
-      "prefill": 50
+      "prefill": 30
     },
     "maxConcurrency": {
       "title": "Companies in parallel",
