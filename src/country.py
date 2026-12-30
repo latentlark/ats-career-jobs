@@ -64,6 +64,7 @@ _add('BR', 'Brazil', 'Brasil', 'BR')
 _add('AR', 'Argentina', 'AR')
 _add('CL', 'Chile', 'CL')
 _add('CO', 'Colombia', 'CO')
+_add('CR', 'Costa Rica', 'CR')
 _add('PE', 'Peru', 'PE')
 _add('AU', 'Australia', 'AU')
 _add('NZ', 'New Zealand', 'NZ')
@@ -277,40 +278,28 @@ def _one_segment(seg: str) -> str | None:
         return None
     s2 = re.sub(r'(?i)^(remote|hybrid|on-?site|office|wfh)\s*[,:\-]?\s*', '', s).strip() or s
     parts = [p.strip() for p in s2.split(',') if p.strip()]
-    # 1) a known city anywhere in the segment wins over an ambiguous 2-letter code
-    #    ("San Francisco, CA" is US, not Canada)
-    city_codes = []
-    for p in parts or [s2]:
-        # do not treat a trailing 2-letter token as a city
-        if p is (parts or [None])[-1] and len(_fold(p)) == 2 and len(parts) >= 2:
-            continue
-        got = _lookup_token(p, allow_ambiguous_iso=False)
-        # cities and unambiguous country names only here
-        if got and _fold(p) in _CITIES or (got and _fold(p) in _COUNTRIES and len(_fold(p)) > 2):
-            city_codes.append(got)
-        elif got and _fold(p) in _CITIES:
-            city_codes.append(got)
-    # fix operator precedence by doing a clearer loop
-    city_codes = []
-    for i, p in enumerate(parts or [s2]):
-        is_last_short = (i == len(parts) - 1 and len(parts) >= 2 and len(_fold(p)) == 2)
-        if is_last_short:
-            continue
+    # Full country or region evidence overrides a city name (Paris, Texas;
+    # London, Ontario). Keep city inference as a fallback, not a competing country.
+    explicit = []
+    for p in parts:
         f = _fold(p)
-        if f in _CITIES:
-            city_codes.append(_CITIES[f])
-        elif f in _COUNTRIES and len(f) > 2:
-            city_codes.append(_COUNTRIES[f])
-    if city_codes and len(set(city_codes)) == 1:
-        return city_codes[0]
+        if len(f) > 2:
+            code = _COUNTRIES.get(f) or _US_STATES.get(f) or _CA_PROV.get(f) or _AU_STATES.get(f)
+            if code:
+                explicit.append(code)
+    if explicit:
+        return '; '.join(dict.fromkeys(explicit))
+    if len(parts) >= 2:
+        f = _fold(parts[-1])
+        if f in _US_STATES and f.upper() not in _AMBIGUOUS_ISO:
+            return 'US'
+        if f in _CA_PROV and f not in _COUNTRIES:
+            return 'CA'
+        if f in _AU_STATES and f not in _COUNTRIES:
+            return 'AU'
+    city_codes = [_CITIES[_fold(p)] for p in parts if _fold(p) in _CITIES]
     if city_codes:
-        # mixed cities in one comma segment: keep unique in order
-        out = []
-        seen = set()
-        for c in city_codes:
-            if c not in seen:
-                seen.add(c); out.append(c)
-        return '; '.join(out)
+        return '; '.join(dict.fromkeys(city_codes))
     # 2) last comma token as country or unambiguous state ("Austin, Texas", "Berlin, DE")
     if parts:
         last = parts[-1]
