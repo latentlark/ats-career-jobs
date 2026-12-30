@@ -72,7 +72,12 @@ The first run returns every open job as the baseline. After that you pay only fo
 | `postedWithinDays` | Keep only recent postings |
 | `includeDescription`, `descriptionFormat` | `text` or `html` |
 | `onlyNewSinceLastRunKey` | Monitor mode: output only jobs not seen in earlier runs that used the same key |
-| `maxJobsPerCompany`, `maxResults`, `maxConcurrency` | Limits |
+| `maxJobsPerCompany`, `maxResults`, `maxConcurrency` | Limits; per-company cap applies to matching output jobs, not raw postings |
+| `includeOfficeLocations` | Greenhouse only: request structured office labels even when descriptions are disabled (default true) |
+
+Greenhouse preserves the original location text and also includes reported office labels in `locations`. Office labels may be non-geographic; unknown countries stay blank. Two-letter location filters match country codes exactly (e.g. DE does not match Denver).
+
+Monitoring records IDs only after a confirmed complete dataset batch. If a cost limit or storage error truncates or obscures a write, check `SUMMARY.deliveryState` and the actual dataset before retrying; the ambiguous batch is not recorded as delivered and some rows may repeat. Run one monitor at a time per key. Earlier monitor states may already contain undelivered IDs; use a new key if you need a complete fresh baseline.
 
 Example:
 ```json
