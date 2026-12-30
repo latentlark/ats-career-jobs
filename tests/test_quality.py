@@ -66,6 +66,8 @@ def simulate(monkeypatch,inp,state=None,truncate=False):
     monkeypatch.setattr(app,'Actor',actor)
     monkeypatch.setattr(app,'AtsClient',FixtureATS)
     monkeypatch.setattr(app.failsafe,'dataset_count',count)
+    async def sleep(delay): pass
+    monkeypatch.setattr(app.asyncio,'sleep',sleep)
     asyncio.run(app.main())
     return actor
 
@@ -94,3 +96,23 @@ def test_truncated_delivery_not_marked_seen(monkeypatch):
     assert len(a.rows)==2
     assert a.state['k']==[]
     assert a.values['SUMMARY']['deliveryState']=='incomplete'
+
+
+
+def test_delayed_dataset_metadata_counts(monkeypatch):
+    calls = iter([0, 0, 500])
+    sleeps = []
+    async def count(): return next(calls)
+    async def sleep(delay): sleeps.append(delay)
+    monkeypatch.setattr(app.failsafe, 'dataset_count', count)
+    monkeypatch.setattr(app.asyncio, 'sleep', sleep)
+    assert asyncio.run(app.confirmed_dataset_count(500)) == 500
+    assert sleeps == [0.25, 0.5]
+
+
+def test_metadata_partial_still_not_confirmed(monkeypatch):
+    async def count(): return 2
+    async def sleep(delay): pass
+    monkeypatch.setattr(app.failsafe, 'dataset_count', count)
+    monkeypatch.setattr(app.asyncio, 'sleep', sleep)
+    assert asyncio.run(app.confirmed_dataset_count(100)) == 2
