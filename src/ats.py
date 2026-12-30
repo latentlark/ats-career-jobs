@@ -160,19 +160,20 @@ def workplace(remote: Any = None, hybrid: Any = None, onsite: Any = None, raw: s
         return 'remote'
     if 'hybrid' in r or hybrid is True:
         return 'hybrid'
-    if r in ('onsite', 'on-site', 'on_site', 'office') or onsite is True:
+    if r in ('onsite', 'on-site', 'on_site', 'office', 'in-office', 'in office') or onsite is True:
         return 'onsite'
     return 'unknown'
 
 
 class AtsClient:
     def __init__(self, client: httpx.AsyncClient, include_description: bool, description_format: str,
-                 personio_language: str | None, max_jobs: int, detail_concurrency: int = 8) -> None:
+                 personio_language: str | None, max_jobs: int, detail_concurrency: int = 8, include_office_locations: bool = True) -> None:
         self.c = client
         self.desc = include_description
         self.fmt = description_format
         self.lang = personio_language
         self.max_jobs = max_jobs
+        self.include_office_locations = include_office_locations
         self.sem = asyncio.Semaphore(detail_concurrency)
 
     def _description(self, html_value: str | None, plain: str | None = None) -> str | None:
@@ -296,7 +297,7 @@ class AtsClient:
     async def _greenhouse(self, slug: str, probe: bool) -> AsyncIterator[dict[str, Any]]:
         data = None
         for host in ('boards-api.greenhouse.io', 'boards-api.eu.greenhouse.io'):
-            r = await self._get(f'https://{host}/v1/boards/{slug}/jobs', params={'content': 'true'} if self.desc and not probe else None)
+            r = await self._get(f'https://{host}/v1/boards/{slug}/jobs', params={'content': 'true'} if (self.desc or self.include_office_locations) and not probe else None)
             if r.status_code == 200:
                 data = r.json(); break
         if data is None:
@@ -317,7 +318,7 @@ class AtsClient:
                 'department': ', '.join(d['name'] for d in j.get('departments') or [] if d.get('name')) or None,
                 'team': None,
                 'location': loc,
-                'locations': [loc] if loc else offices,
+                'locations': list(dict.fromkeys(([loc] if loc else []) + offices)),
                 'country': None,
                 'workplaceType': workplace(raw=loc),
                 'employmentType': None,
