@@ -109,6 +109,19 @@ def status_row(error: str) -> dict[str, Any]:
             'rowType': 'status', 'url': None, 'scrapedAt': datetime.now(timezone.utc).isoformat()}
 
 
+async def confirmed_dataset_count(expected: int) -> int | None:
+    """Dataset metadata is eventually consistent on the platform. Poll reads only;
+    never replay a write while waiting for the count to catch up."""
+    count = None
+    for delay in (0, 0.25, 0.5, 1, 2, 4):
+        if delay:
+            await asyncio.sleep(delay)
+        count = await failsafe.dataset_count()
+        if count is not None and count >= expected:
+            return count
+    return count
+
+
 async def main() -> None:
     async with Actor, failsafe.guard(status_row):
         inp: dict[str, Any] = await Actor.get_input() or {}
@@ -197,7 +210,7 @@ async def main() -> None:
                                     raise RuntimeError('Cannot confirm dataset count before delivery')
                                 try:
                                     await Actor.push_data(list(selected.values()))
-                                    after = await failsafe.dataset_count()
+                                    after = await confirmed_dataset_count(before + len(selected))
                                 except Exception:
                                     stop.set()
                                     raise
