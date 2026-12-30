@@ -41,7 +41,7 @@
     "locations": {
       "title": "Locations (any)",
       "type": "array",
-      "description": "Keep jobs whose location or country contains one of these strings, e.g. Berlin, München, Germany, DE.",
+      "description": "Keep jobs whose location contains one of these strings or whose country matches a two-letter ISO code, e.g. Berlin, München, Germany, DE.",
       "editor": "stringList"
     },
     "includeRemoteForLocations": {
@@ -66,7 +66,7 @@
     "onlyNewSinceLastRunKey": {
       "title": "Only new jobs since last run (monitor key)",
       "type": "string",
-      "description": "Set any name (e.g. 'my-watchlist') to output only jobs not seen in previous runs with the same key. Ideal for scheduled daily alerts. Leave empty to always get all jobs.",
+      "description": "Set any name (e.g. 'my-watchlist') to output only jobs confirmed delivered by previous runs with the same key. Ideal for scheduled daily alerts. Leave empty to always get all jobs.",
       "editor": "textfield",
       "sectionCaption": "Monitoring & output",
       "isSecret": true
@@ -75,6 +75,12 @@
       "title": "Include description",
       "type": "boolean",
       "description": "Include the full job description. Turn off for faster, smaller results.",
+      "default": true
+    },
+    "includeOfficeLocations": {
+      "title": "Include structured Greenhouse office locations",
+      "type": "boolean",
+      "description": "Retrieve official office labels even without descriptions, and use them in locations and country inference. Disable for a lighter response when descriptions are disabled.",
       "default": true
     },
     "descriptionFormat": {
@@ -106,7 +112,7 @@
     "maxJobsPerCompany": {
       "title": "Max jobs per company",
       "type": "integer",
-      "description": "Limit jobs per company, e.g. 50 to sample many companies cheaply. 0 = all jobs.",
+      "description": "Limit matching output jobs per company, e.g. 50 to sample many companies. 0 = all jobs.",
       "minimum": 0,
       "default": 0,
       "sectionCaption": "Limits"

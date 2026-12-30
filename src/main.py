@@ -10,7 +10,7 @@ import httpx
 from apify import Actor
 
 from . import failsafe
-from .country import fill_country
+from .country import fill_country, infer_country
 from .ats import ATS_NAMES, PROBE_NAMES, AtsClient, detect_in_text
 
 UA = 'Mozilla/5.0 (compatible; ats-career-jobs/1.0; +https://apify.com)'
@@ -86,7 +86,11 @@ def matches(item: dict[str, Any], inp: dict[str, Any], cutoff: datetime | None) 
     locs = [l.lower().strip() for l in inp.get('locations') or [] if l.strip()]
     if locs:
         lhay = ' | '.join([item.get('location') or '', *(item.get('locations') or []), item.get('country') or '']).lower()
-        if not any(l in lhay for l in locs) and not (inp.get('includeRemoteForLocations') and item.get('workplaceType') == 'remote'):
+        country_text = item.get('country') or ''
+        country_codes = {c.strip().lower() for c in country_text.split(';')}
+        country_codes.update(c.strip().lower() for c in (infer_country(country_text) or '').split(';'))
+        location_match = any(l in country_codes if len(l) == 2 and l.isalpha() else l in lhay for l in locs)
+        if not location_match and not (inp.get('includeRemoteForLocations') and item.get('workplaceType') == 'remote'):
             return False
     if inp.get('remoteOnly') and item.get('workplaceType') != 'remote':
         return False
@@ -125,8 +129,11 @@ async def main() -> None:
         limits = httpx.Limits(max_connections=20)
         async with httpx.AsyncClient(headers={'User-Agent': UA, 'Accept-Language': 'en,de;q=0.8'}, timeout=30,
                                      limits=limits, follow_redirects=True) as client:
+            # A per-company cap applies to matching results, not the first raw postings.
+            max_company = inp.get('maxJobsPerCompany') or 0
             ats = AtsClient(client, inp.get('includeDescription', True), inp.get('descriptionFormat', 'text'),
-                            inp.get('personioLanguage') or None, inp.get('maxJobsPerCompany') or 0)
+                            inp.get('personioLanguage') or None, 0,
+                            include_office_locations=inp.get('includeOfficeLocations', True))
             sem = asyncio.Semaphore(inp.get('maxConcurrency') or 5)
             summary: list[dict[str, Any]] = []
             pushed = 0
@@ -148,32 +155,64 @@ async def main() -> None:
                         for a, s in boards:
                             rec['boards'].append(f'{a}:{s}')
                             batch = []
+                            batch_keys = set()
+                            limit = min(x for x in (max_company - rec['jobsOutput'] if max_company else None,
+                                                    max_total if max_total else None) if x is not None) if (max_company or max_total) else None
+                            if limit == 0:
+                                break
                             async for item in ats.fetch(a, s):
+                                if stop.is_set():
+                                    break
                                 rec['jobsFound'] += 1
                                 key = f"{a}:{s}:{item['jobId']}"
-                                if key in seen_now:
+                                if key in seen_before or key in seen_now or key in batch_keys:
                                     continue
-                                seen_now.add(key)
+                                fill_country(item)
                                 if not matches(item, inp, cutoff):
-                                    continue
-                                if state_store is not None and key in seen_before:
                                     continue
                                 item = {**item, 'sourceInput': entry, 'detectedVia': via,
                                         'scrapedAt': datetime.now(timezone.utc).isoformat()}
-                                fill_country(item)
-                                batch.append(item)
+                                batch.append((key, item))
+                                batch_keys.add(key)
+                                if limit is not None and len(batch) >= limit:
+                                    break
                             async with lock:
-                                if max_total:
-                                    batch = batch[: max(0, max_total - pushed)]
-                                if batch:
-                                    await Actor.push_data(batch)
-                                pushed += len(batch)
-                                rec['jobsOutput'] += len(batch)
+                                # Recheck shared delivery state inside the lock. A repeated
+                                # board input or duplicate upstream ID must not be exported twice.
+                                selected = {}
+                                remaining = max_total - pushed if max_total else len(batch)
+                                company_remaining = max_company - rec['jobsOutput'] if max_company else len(batch)
+                                for key, item in batch:
+                                    if key not in seen_now and key not in selected:
+                                        if len(selected) >= min(remaining, company_remaining):
+                                            break
+                                        selected[key] = item
+                                if not selected or stop.is_set():
+                                    continue
+                                # A cost limit can truncate a dataset push. Advance state only
+                                # for an observed, complete save; on ambiguous delivery stop.
+                                before = await failsafe.dataset_count()
+                                if before is None:
+                                    stop.set()
+                                    raise RuntimeError('Cannot confirm dataset count before delivery')
+                                try:
+                                    await Actor.push_data(list(selected.values()))
+                                    after = await failsafe.dataset_count()
+                                except Exception:
+                                    stop.set()
+                                    raise
+                                if after is None or after - before != len(selected):
+                                    stop.set()
+                                    rec['unconfirmedOutput'] = len(selected)
+                                    raise RuntimeError('Delivery count mismatch; monitor state not advanced for this batch. Inspect dataset before retrying.')
+                                seen_now.update(selected)
+                                pushed += len(selected)
+                                rec['jobsOutput'] += len(selected)
                                 if max_total and pushed >= max_total:
                                     stop.set()
                             Actor.log.info(f'{entry} -> {a}:{s}: {rec["jobsFound"]} jobs, {rec["jobsOutput"]} output')
                     except Exception as ex:  # keep going with other companies
-                        rec['error'] = f'{type(ex).__name__}: {ex}'[:300]
+                        rec['error'] = failsafe.redact(f'{type(ex).__name__}: {ex}')[:300]
                         Actor.log.warning(f'{entry}: {rec["error"]}')
                     summary.append(rec)
 
@@ -181,7 +220,8 @@ async def main() -> None:
 
         if state_store is not None:
             await state_store.set_value(state_key, sorted(seen_before | seen_now))
-        await Actor.set_value('SUMMARY', {'totalOutput': pushed, 'companies': summary})
+        await Actor.set_value('SUMMARY', {'totalOutput': pushed, 'companies': summary,
+                                          'deliveryState': 'incomplete' if any(r['error'] for r in summary) else 'complete'})
         Actor.log.info(f'Done. {pushed} jobs saved from {len(companies)} inputs.')
         failed = [s for s in summary if s['error']]
         if failed:
